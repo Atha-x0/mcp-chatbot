@@ -13,17 +13,20 @@ from chatbot.storage import (
     check_and_increment_daily_limit,
     create_checkpointer,
     delete_user_thread,
-    list_user_threads,
+    list_user_threads_with_titles,
 )
 
-# Background event loop for async LangGraph + MCP calls
-_ASYNC_LOOP = asyncio.SelectorEventLoop() if sys.platform == "win32" else asyncio.new_event_loop()
-_ASYNC_THREAD = threading.Thread(target=_ASYNC_LOOP.run_forever, daemon=True)
-_ASYNC_THREAD.start()
+@st.cache_resource
+def get_async_loop():
+    """Create a single persistent background event loop across Streamlit reruns."""
+    loop = asyncio.SelectorEventLoop() if sys.platform == "win32" else asyncio.new_event_loop()
+    thread = threading.Thread(target=loop.run_forever, daemon=True)
+    thread.start()
+    return loop
 
 
 def run_async(coro):
-    return asyncio.run_coroutine_threadsafe(coro, _ASYNC_LOOP).result()
+    return asyncio.run_coroutine_threadsafe(coro, get_async_loop()).result()
 
 
 @st.cache_resource
@@ -53,6 +56,18 @@ def get_current_user_hash() -> str | None:
     return hash_user_id("local-dev-user")
 
 
+def get_current_user_display() -> tuple[str, bool]:
+    """Return (display_name, is_oauth_logged_in)."""
+    try:
+        user_obj = getattr(st, "user", None)
+        if user_obj is not None and getattr(user_obj, "is_logged_in", False):
+            name = getattr(user_obj, "name", None) or getattr(user_obj, "email", None) or "Google User"
+            return name, True
+    except Exception:
+        pass
+    return "Local Dev User", False
+
+
 def format_history(messages) -> list[dict]:
     """Filter to only human messages and non-empty AI replies for display."""
     formatted = []
@@ -64,73 +79,134 @@ def format_history(messages) -> list[dict]:
     return formatted
 
 
-def inject_custom_css():
+def inject_claude_css():
     st.markdown(
         """
         <style>
-        /* Main dark plum/charcoal gradient background */
+        @keyframes auroraFlow {
+            0% { background-position: 0% 0%, 100% 0%, 50% 50%; }
+            50% { background-position: 40% 20%, 60% 10%, 50% 60%; }
+            100% { background-position: 0% 0%, 100% 0%, 50% 50%; }
+        }
+        @keyframes orbPulse {
+            0%, 100% { transform: scale(1) rotate(0deg); filter: hue-rotate(0deg) saturate(1.2); }
+            50% { transform: scale(1.06) rotate(180deg); filter: hue-rotate(35deg) saturate(1.4); }
+        }
+        /* Animated deep dark aurora background */
         .stApp {
-            background: radial-gradient(circle at 20% 15%, #231934 0%, #12111a 45%, #0c0b12 100%);
-            color: #f3f4f6;
+            background-color: #07080D;
+            background-image:
+                radial-gradient(circle at 25% 10%, rgba(124, 58, 237, 0.28) 0%, transparent 45%),
+                radial-gradient(circle at 75% 15%, rgba(37, 99, 235, 0.24) 0%, transparent 45%),
+                radial-gradient(circle at 50% 90%, rgba(14, 116, 144, 0.16) 0%, transparent 50%);
+            background-size: 140% 140%;
+            animation: auroraFlow 14s ease-in-out infinite;
+            color: #F3F4F6;
         }
-        /* Sidebar styling */
         section[data-testid="stSidebar"] {
-            background: linear-gradient(180deg, #171424 0%, #100e19 100%);
-            border-right: 1px solid rgba(255, 255, 255, 0.07);
+            background-color: rgba(11, 13, 20, 0.92);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
         }
-        /* Top bar & hero */
-        .hero-box {
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(249, 115, 22, 0.08));
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            border-radius: 20px;
-            padding: 28px 32px;
-            margin-bottom: 20px;
-            backdrop-filter: blur(10px);
+        /* Center main reading column */
+        .block-container {
+            max-width: 820px;
+            padding-top: 2rem;
+            padding-bottom: 5rem;
         }
-        .hero-title {
-            font-size: 2rem;
+        /* Animated iridescent orb */
+        .motion-orb {
+            width: 84px;
+            height: 84px;
+            margin: 0 auto 18px auto;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, #7C3AED, #2563EB, #06B6D4, #EC4899, #7C3AED);
+            box-shadow: 0 0 36px rgba(124, 58, 237, 0.45), inset 0 0 20px rgba(255, 255, 255, 0.35);
+            animation: orbPulse 8s ease-in-out infinite;
+        }
+        /* Greeting */
+        .claude-greeting {
+            text-align: center;
+            margin: 36px 0 24px 0;
+        }
+        .claude-greeting h1 {
             font-weight: 700;
-            margin: 0 0 6px 0;
-            background: linear-gradient(90deg, #ffffff 0%, #c4b5fd 100%);
+            font-size: 2.25rem;
+            color: #FFFFFF;
+            margin-bottom: 6px;
+            letter-spacing: -0.02em;
+        }
+        .claude-greeting .user-accent {
+            background: linear-gradient(90deg, #A78BFA, #60A5FA);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        .hero-sub {
-            color: #9ca3af;
+        .claude-greeting p {
+            color: #9CA3AF;
             font-size: 0.95rem;
-            margin: 0;
         }
-        .status-pill {
+        .claude-badge {
             display: inline-block;
             padding: 4px 12px;
             border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 500;
-            background: rgba(139, 92, 246, 0.18);
-            color: #ddd6fe;
-            border: 1px solid rgba(139, 92, 246, 0.35);
-            margin-right: 8px;
+            font-size: 0.75rem;
+            background: rgba(255, 255, 255, 0.06);
+            color: #C4B5FD;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            margin-bottom: 14px;
         }
         /* Chat messages */
         div[data-testid="stChatMessage"] {
-            background: rgba(255, 255, 255, 0.035);
-            border: 1px solid rgba(255, 255, 255, 0.07);
+            background: rgba(24, 24, 32, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.08);
             border-radius: 16px;
-            padding: 12px 16px;
-            margin-bottom: 10px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            backdrop-filter: blur(8px);
         }
         /* Buttons */
         .stButton > button {
-            border-radius: 12px;
+            background: rgba(24, 24, 32, 0.85);
+            color: #F3F4F6;
             border: 1px solid rgba(255, 255, 255, 0.1);
-            background: rgba(255, 255, 255, 0.05);
-            color: #f3f4f6;
+            border-radius: 14px;
+            font-size: 0.88rem;
             transition: all 0.2s ease;
         }
         .stButton > button:hover {
-            border-color: rgba(139, 92, 246, 0.6);
-            background: rgba(139, 92, 246, 0.18);
-            color: #ffffff;
+            background: rgba(124, 58, 237, 0.22);
+            border-color: rgba(167, 139, 250, 0.6);
+            color: #FFFFFF;
+        }
+        /* Chat input */
+        div[data-testid="stChatInput"] textarea {
+            background-color: rgba(24, 24, 32, 0.9) !important;
+            color: #F3F4F6 !important;
+            border-radius: 16px !important;
+        }
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .block-container {
+                padding: 1rem 0.75rem 4.5rem 0.75rem;
+            }
+            .motion-orb {
+                width: 60px;
+                height: 60px;
+                margin-bottom: 12px;
+            }
+            .claude-greeting {
+                margin: 18px 0 16px 0;
+            }
+            .claude-greeting h1 {
+                font-size: 1.6rem;
+            }
+            .stButton > button {
+                min-height: 46px;
+                font-size: 0.9rem;
+            }
+            div[data-testid="stChatMessage"] {
+                padding: 10px 12px;
+            }
         }
         </style>
         """,
@@ -138,58 +214,74 @@ def inject_custom_css():
     )
 
 
-st.set_page_config(page_title="MCP Chatbot", page_icon="✨", layout="wide")
-inject_custom_css()
+st.set_page_config(page_title="MCP Chatbot", page_icon="🟠", layout="centered")
+inject_claude_css()
 
 user_hash = get_current_user_hash()
 if user_hash is None:
     st.markdown(
         """
-        <div class="hero-box" style="max-width: 520px; margin: 80px auto; text-align: center;">
-            <h1 class="hero-title">Welcome to MCP Chatbot</h1>
-            <p class="hero-sub">Sign in with Google to access your private conversations, web search, and stock tools.</p>
+        <div class="claude-greeting">
+            <span class="claude-badge">MCP Assistant</span>
+            <h1>Welcome back</h1>
+            <p>Sign in with Google to continue to your private conversations.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    col_l, col_c, col_r = st.columns([1, 1, 1])
-    with col_c:
-        if st.button("Log in with Google", use_container_width=True):
+    c1, c2, c3 = st.columns([1, 1.2, 1])
+    with c2:
+        if st.button("Continue with Google", use_container_width=True):
             st.login("google")
     st.stop()
 
 settings = get_settings()
 checkpointer, graph, _ = get_runtime()
+user_label, is_oauth_user = get_current_user_display()
 
 if "thread_id" not in st.session_state:
     st.session_state.thread_id = make_thread_id(user_hash)
 
 with st.sidebar:
-    st.markdown("### ✨ MCP Assistant")
-    st.caption(f"Model: `{settings.model_name}`")
-    if st.button("＋ New Conversation", use_container_width=True):
+    st.markdown("### ✳ MCP Chatbot")
+    if st.button("＋ New", use_container_width=True):
         st.session_state.thread_id = make_thread_id(user_hash)
         st.rerun()
 
+    search_query = st.text_input(
+        "Search",
+        placeholder="🔍 Search chats...",
+        label_visibility="collapsed",
+    ).strip().lower()
+
     st.markdown("---")
-    st.markdown("**Recent Chats**")
-    threads = run_async(list_user_threads(checkpointer, user_hash))
+    st.caption("Recents")
+    threads = run_async(list_user_threads_with_titles(graph, checkpointer, user_hash))
+    if search_query:
+        threads = [(tid, title) for tid, title in threads if search_query in title.lower()]
     if not threads:
-        st.caption("No saved conversations yet.")
-    for tid in threads:
-        col1, col2 = st.columns([4, 1])
-        label = tid.split(":", 1)[1][:8]
-        is_active = tid == st.session_state.thread_id
-        prefix = "🟣 " if is_active else "💬 "
-        if col1.button(f"{prefix}Chat {label}", key=f"load_{tid}", use_container_width=True):
+        st.caption("No conversations yet.")
+    for tid, title in threads:
+        col1, col2 = st.columns([5, 1])
+        prefix = "● " if tid == st.session_state.thread_id else ""
+        if col1.button(f"{prefix}{title}", key=f"load_{tid}", use_container_width=True):
             if is_thread_owned_by(tid, user_hash):
                 st.session_state.thread_id = tid
                 st.rerun()
-        if col2.button("🗑️", key=f"del_{tid}"):
-            run_async(delete_user_thread(tid, user_hash))
-            if st.session_state.thread_id == tid:
-                st.session_state.thread_id = make_thread_id(user_hash)
-            st.rerun()
+        with col2:
+            with st.popover("⋮", use_container_width=True):
+                if st.button("🗑️ Delete", key=f"del_{tid}", use_container_width=True):
+                    run_async(delete_user_thread(tid, user_hash))
+                    if st.session_state.thread_id == tid:
+                        st.session_state.thread_id = make_thread_id(user_hash)
+                    st.rerun()
+
+    st.markdown("---")
+    st.markdown(f"**{user_label}**")
+    st.caption("Free plan")
+    if is_oauth_user:
+        if st.button("Log out", use_container_width=True):
+            st.logout()
 
 current_tid = st.session_state.thread_id
 if not is_thread_owned_by(current_tid, user_hash):
@@ -200,47 +292,36 @@ config = {"configurable": {"thread_id": current_tid}}
 state_snapshot = run_async(graph.aget_state(config))
 history = format_history(state_snapshot.values.get("messages", []) if state_snapshot.values else [])
 
-# Top status bar
-st.markdown(
-    f"""
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
-        <div>
-            <span class="status-pill">⚡ MCP Tools Active</span>
-            <span class="status-pill">🔍 Web Search</span>
-            <span class="status-pill">📈 Stock Quotes</span>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
 selected_prompt = None
 if not history:
+    first_name = user_label.split()[0] if user_label else "there"
     st.markdown(
-        """
-        <div class="hero-box">
-            <h1 class="hero-title">How Can I Help You?</h1>
-            <p class="hero-sub">Ask anything, search the live web, or look up real-time stock quotes.</p>
+        f"""
+        <div class="claude-greeting">
+            <div class="motion-orb"></div>
+            <span class="claude-badge">Free plan · {settings.model_name}</span>
+            <h1>Hi, <span class="user-accent">{first_name}</span><br>How can I help today?</h1>
+            <p>Ask a question, search the web, or look up a stock ticker.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
     c1, c2, c3 = st.columns(3)
     with c1:
-        if st.button("📈 Apple Stock Price\n\nCheck latest AAPL quote", use_container_width=True):
+        if st.button("📈 AAPL Stock Price", use_container_width=True):
             selected_prompt = "What is Apple's current stock price (AAPL)?"
     with c2:
-        if st.button("🌐 Latest AI News\n\nSearch recent headlines", use_container_width=True):
+        if st.button("🌐 Latest AI News", use_container_width=True):
             selected_prompt = "Search the web for the top AI news today."
     with c3:
-        if st.button("💡 Explain MCP\n\nHow tools work here", use_container_width=True):
+        if st.button("💡 Explain MCP", use_container_width=True):
             selected_prompt = "Explain how Model Context Protocol (MCP) works in simple terms."
 
 for msg in history:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
-prompt = st.chat_input("Ask a question...") or selected_prompt
+prompt = st.chat_input("How can I help you today?") or selected_prompt
 if prompt:
     allowed, count = check_and_increment_daily_limit(user_hash)
     if not allowed:

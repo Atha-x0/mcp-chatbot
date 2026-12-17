@@ -123,6 +123,28 @@ async def list_user_threads(checkpointer, user_hash: str) -> list[str]:
     return sorted(threads)
 
 
+async def list_user_threads_with_titles(graph, checkpointer, user_hash: str) -> list[tuple[str, str]]:
+    """Return [(thread_id, title), ...] using the first human message as the title."""
+    from langchain_core.messages import HumanMessage
+
+    tids = await list_user_threads(checkpointer, user_hash)
+    results: list[tuple[str, str]] = []
+    for tid in tids:
+        title = f"Chat {tid.split(':', 1)[1][:6]}"
+        try:
+            snap = await graph.aget_state({"configurable": {"thread_id": tid}})
+            msgs = snap.values.get("messages", []) if snap.values else []
+            for m in msgs:
+                if isinstance(m, HumanMessage) and str(m.content).strip():
+                    raw = " ".join(str(m.content).strip().split())
+                    title = raw[:28] + ("…" if len(raw) > 28 else "")
+                    break
+        except Exception:
+            pass
+        results.append((tid, title))
+    return results
+
+
 async def delete_user_thread(thread_id: str, user_hash: str, db_path: str | None = None) -> bool:
     """Delete a thread only if it is owned by user_hash."""
     if not is_thread_owned_by(thread_id, user_hash):

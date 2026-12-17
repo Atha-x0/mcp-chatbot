@@ -42,16 +42,18 @@ def get_runtime():
     return run_async(_init())
 
 
-def get_current_user_hash() -> str:
-    """Return user hash from st.user if logged in, else open directly as guest user."""
+def get_current_user_hash() -> str | None:
+    """Return user hash from st.user if OAuth is configured, else local dev user."""
     try:
         user_obj = getattr(st, "user", None)
-        if user_obj is not None and getattr(user_obj, "is_logged_in", False):
+        if user_obj is not None and hasattr(user_obj, "is_logged_in"):
+            if not user_obj.is_logged_in:
+                return None
             ident = getattr(user_obj, "email", None) or getattr(user_obj, "sub", None) or "google-user"
             return hash_user_id(ident)
     except Exception:
         pass
-    return hash_user_id("public-guest-user")
+    return hash_user_id("local-dev-user")
 
 
 def get_current_user_display() -> tuple[str, bool]:

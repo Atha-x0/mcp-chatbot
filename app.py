@@ -164,6 +164,32 @@ def inject_claude_css():
             margin-bottom: 12px;
             backdrop-filter: blur(8px);
         }
+        div[data-testid="stChatMessage"] *,
+        section[data-testid="stSidebar"] h1,
+        section[data-testid="stSidebar"] h2,
+        section[data-testid="stSidebar"] h3,
+        section[data-testid="stSidebar"] p,
+        section[data-testid="stSidebar"] span {
+            color: #F3F4F6 !important;
+        }
+        /* Transparent header & bottom bar */
+        header[data-testid="stHeader"],
+        div[data-testid="stBottom"],
+        div[data-testid="stBottom"] > div {
+            background: transparent !important;
+        }
+        /* Sidebar search & popover dark styling */
+        section[data-testid="stSidebar"] input {
+            background-color: rgba(24, 24, 32, 0.9) !important;
+            color: #F3F4F6 !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        }
+        div[data-testid="stPopover"] > button {
+            background: rgba(24, 24, 32, 0.85) !important;
+            color: #F3F4F6 !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: 14px !important;
+        }
         /* Buttons */
         .stButton > button {
             background: rgba(24, 24, 32, 0.85);

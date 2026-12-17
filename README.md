@@ -2,6 +2,8 @@
 
 An AI assistant built with **LangGraph**, **Model Context Protocol (MCP)**, **Streamlit**, and **Supabase Postgres**.
 
+Live App: https://mcp-chatbot-pprg.onrender.com
+
 ## Features
 - **MCP Tool Server** (`mcp_server/server.py`): `web_search` (DuckDuckGo) and `get_stock_price` (Alpha Vantage).
 - **LangGraph Agent** (`chatbot/graph.py`): `trim_messages` history window, per-turn tool call cap (max 3), and untrusted tool output wrapping.

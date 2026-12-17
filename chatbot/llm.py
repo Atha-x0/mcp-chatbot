@@ -15,7 +15,7 @@ def build_llm(model_name: str | None = None, api_key: str | None = None) -> Chat
         temperature=0.3,
         max_retries=0,
         default_headers={
-            "HTTP-Referer": "https://github.com/Atha-x0/mcp-chatbot",
+            "HTTP-Referer": "https://mcp-chatbot-pprg.onrender.com",
             "X-Title": "MCP Chatbot",
         },
     )

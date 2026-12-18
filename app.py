@@ -259,13 +259,31 @@ inject_claude_css()
 
 user_hash = get_current_user_hash()
 if user_hash is None:
+    # Top Navigation Header
     st.markdown(
         """
-        <div class="claude-greeting" style="margin-top: 28px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0 24px 0; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:28px;">
+            <div style="font-weight:700; font-size:1.1rem; color:#FFFFFF;">
+                <span style="color:#A78BFA;">✳</span> MCP Chatbot
+            </div>
+            <div style="display:flex; gap:20px; font-size:0.85rem; color:#9CA3AF;">
+                <span>Features</span>
+                <span>Architecture</span>
+                <span>Security</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Hero Section
+    st.markdown(
+        """
+        <div class="claude-greeting" style="margin-top: 12px;">
             <div class="motion-orb"></div>
             <span class="claude-badge">LangGraph · Model Context Protocol · Supabase</span>
             <h1>Your Private <span class="user-accent">AI Assistant</span></h1>
-            <p style="max-width:560px; margin: 10px auto 0 auto; line-height:1.6;">
+            <p style="max-width:580px; margin: 10px auto 0 auto; line-height:1.6;">
                 An intelligent assistant powered by OpenRouter, real-time DuckDuckGo web search,
                 and live Alpha Vantage stock quotes — with isolated, persistent chat history.
             </p>
@@ -273,6 +291,14 @@ if user_hash is None:
         """,
         unsafe_allow_html=True,
     )
+    c1, c2, c3 = st.columns([1, 1.4, 1])
+    with c2:
+        if st.button("Continue with Google →", use_container_width=True):
+            st.login("google")
+
+    # Features Section
+    st.markdown("<div style='height:32px;'></div>", unsafe_allow_html=True)
+    st.markdown("<h3 style='text-align:center; font-weight:600; margin-bottom:16px;'>Core Capabilities</h3>", unsafe_allow_html=True)
     f1, f2, f3 = st.columns(3)
     with f1:
         st.markdown(
@@ -307,11 +333,32 @@ if user_hash is None:
             """,
             unsafe_allow_html=True,
         )
-    st.markdown("<div style='height:22px;'></div>", unsafe_allow_html=True)
-    c1, c2, c3 = st.columns([1, 1.4, 1])
-    with c2:
-        if st.button("Continue with Google →", use_container_width=True):
-            st.login("google")
+
+    # How It Works & Security Section
+    st.markdown("<div style='height:32px;'></div>", unsafe_allow_html=True)
+    st.markdown(
+        """
+        <div style="background:rgba(24,24,32,0.65); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:22px; margin-bottom:24px;">
+            <div style="font-weight:600; font-size:1.05rem; margin-bottom:10px;">How It Works &amp; Security</div>
+            <div style="color:#9CA3AF; font-size:0.88rem; line-height:1.7;">
+                1. <b>Authenticate:</b> Sign in with Google OAuth — your ID is SHA-256 hashed so nobody else can view or delete your chats.<br>
+                2. <b>Reason &amp; Act:</b> LangGraph orchestrates OpenRouter models with an MCP stdio server (max 3 tool calls per turn).<br>
+                3. <b>Protected:</b> XSRF &amp; CORS enabled, prompt-injection guardrails, untrusted tool data isolation, and daily rate limits.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Footer
+    st.markdown(
+        """
+        <div style="text-align:center; padding:20px 0 8px 0; border-top:1px solid rgba(255,255,255,0.08); color:#6B7280; font-size:0.8rem;">
+            © 2026 MCP Chatbot · Built with LangGraph, Model Context Protocol, Streamlit &amp; Supabase
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     st.stop()
 
 settings = get_settings()

@@ -243,24 +243,63 @@ def inject_claude_css():
     )
 
 
-st.set_page_config(page_title="MCP Chatbot", page_icon="🟠", layout="centered")
+st.set_page_config(page_title="MCP Chatbot", page_icon="✳", layout="centered")
 inject_claude_css()
 
 user_hash = get_current_user_hash()
 if user_hash is None:
     st.markdown(
         """
-        <div class="claude-greeting">
-            <span class="claude-badge">MCP Assistant</span>
-            <h1>Welcome back</h1>
-            <p>Sign in with Google to continue to your private conversations.</p>
+        <div class="claude-greeting" style="margin-top: 28px;">
+            <div class="motion-orb"></div>
+            <span class="claude-badge">LangGraph · Model Context Protocol · Supabase</span>
+            <h1>Your Private <span class="user-accent">AI Assistant</span></h1>
+            <p style="max-width:560px; margin: 10px auto 0 auto; line-height:1.6;">
+                An intelligent assistant powered by OpenRouter, real-time DuckDuckGo web search,
+                and live Alpha Vantage stock quotes — with isolated, persistent chat history.
+            </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    c1, c2, c3 = st.columns([1, 1.2, 1])
+    f1, f2, f3 = st.columns(3)
+    with f1:
+        st.markdown(
+            """
+            <div style="background:rgba(24,24,32,0.75); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:18px; height:100%;">
+                <div style="font-size:1.3rem; margin-bottom:6px;">⚡</div>
+                <div style="font-weight:600; margin-bottom:4px;">MCP Tool Server</div>
+                <div style="color:#9CA3AF; font-size:0.85rem;">Live web search &amp; stock market quotes served over Model Context Protocol.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with f2:
+        st.markdown(
+            """
+            <div style="background:rgba(24,24,32,0.75); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:18px; height:100%;">
+                <div style="font-size:1.3rem; margin-bottom:6px;">🔒</div>
+                <div style="font-weight:600; margin-bottom:4px;">Private &amp; Isolated</div>
+                <div style="color:#9CA3AF; font-size:0.85rem;">Google OAuth sign-in with per-user thread ownership and guardrails.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with f3:
+        st.markdown(
+            """
+            <div style="background:rgba(24,24,32,0.75); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:18px; height:100%;">
+                <div style="font-size:1.3rem; margin-bottom:6px;">💾</div>
+                <div style="font-weight:600; margin-bottom:4px;">Persistent Memory</div>
+                <div style="color:#9CA3AF; font-size:0.85rem;">Conversations saved securely in Supabase Postgres across sessions.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    st.markdown("<div style='height:22px;'></div>", unsafe_allow_html=True)
+    c1, c2, c3 = st.columns([1, 1.4, 1])
     with c2:
-        if st.button("Continue with Google", use_container_width=True):
+        if st.button("Continue with Google →", use_container_width=True):
             st.login("google")
     st.stop()
 

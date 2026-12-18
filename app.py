@@ -1,7 +1,18 @@
 import asyncio
+import shutil
 import sys
 import threading
+from pathlib import Path
 import streamlit as st
+
+# Ensure Render Secret Files (/etc/secrets/secrets.toml or ./secrets.toml) are copied to .streamlit/secrets.toml
+_streamlit_secrets = Path(".streamlit/secrets.toml")
+if not _streamlit_secrets.exists():
+    for _src in (Path("/etc/secrets/secrets.toml"), Path("secrets.toml")):
+        if _src.exists():
+            _streamlit_secrets.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(_src, _streamlit_secrets)
+            break
 from langchain_core.messages import AIMessage, HumanMessage
 
 from chatbot.auth import hash_user_id, is_thread_owned_by, make_thread_id

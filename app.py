@@ -44,15 +44,18 @@ def get_runtime():
 
 def get_current_user_hash() -> str | None:
     """Return user hash from st.user if OAuth is configured, else local dev user."""
+    has_auth_secrets = False
     try:
-        user_obj = getattr(st, "user", None)
-        if user_obj is not None and hasattr(user_obj, "is_logged_in"):
-            if not user_obj.is_logged_in:
-                return None
-            ident = getattr(user_obj, "email", None) or getattr(user_obj, "sub", None) or "google-user"
-            return hash_user_id(ident)
+        has_auth_secrets = "auth" in st.secrets
     except Exception:
-        pass
+        has_auth_secrets = False
+
+    if has_auth_secrets:
+        if not st.user.is_logged_in:
+            return None
+        ident = getattr(st.user, "email", None) or getattr(st.user, "sub", None) or "google-user"
+        return hash_user_id(ident)
+
     return hash_user_id("local-dev-user")
 
 
